@@ -1,7 +1,13 @@
 # Safwan Shiblee
 
 **Mechatronics Engineering** @ University of Waterloo · 3rd year
+SRE Co-op @ Magnet Forensics
 
-_Engineering systems that hold up under pressure_
+_Building systems that stay up, and recover when they don't._
 
-Most at home in **SRE, DevOps, and software engineering**. I like building things that get used: a prayer-times display that ran on a mosque TV for two years, a calculator shipped to 150K+ phones, and an SRE monitor that detects and recovers from container failures on its own.
+I'm focused on SRE, DevOps, and cloud infrastructure: observability, automation, and making failures boring. Coming from Mechatronics, I'm also into reliability for systems that touch real hardware.
+
+**Things that have held up in production**
+- 📺 Prayer-times display that ran on a mosque TV for 2 years
+- 📱 Calculator shipped to 150K+ phones
+- 🔁 SRE monitor that detects and self-heals container failures
