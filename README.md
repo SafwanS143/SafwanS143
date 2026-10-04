@@ -10,4 +10,4 @@ I'm focused on SRE, DevOps, and cloud infrastructure: observability, automation,
 **Things that have held up in production**
 - 📺 Prayer-times display that ran on a mosque TV for 2 years
 - 📱 Calculator shipped to 150K+ phones
-- 🔁 SRE monitor that detects and self-heals container failures
+- 🔁 Fleet reliability platform with anomaly detection, SLOs, and automated OTA remediation
