@@ -1,7 +1,7 @@
 # Safwan Shiblee
 
 **Mechatronics Engineering** @ University of Waterloo · 3rd year
-SRE Co-op @ Magnet Forensics
+Former SRE Co-op @ Magnet Forensics
 
 _Building systems that stay up, and recover when they don't._
 
