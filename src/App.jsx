@@ -3,6 +3,8 @@ import Nav from './sections/Nav'
 import Hero from './sections/Hero'
 import Experience from './sections/Experience'
 import Garaged from './sections/Garaged'
+import Projects from './sections/Projects'
+import About from './sections/About'
 import Contact from './sections/Contact'
 
 export default function App() {
@@ -15,6 +17,8 @@ export default function App() {
         <Hero />
         <Experience />
         <Garaged />
+        <Projects />
+        <About />
         <Contact />
       </main>
     </>
