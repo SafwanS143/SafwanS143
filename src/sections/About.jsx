@@ -17,7 +17,7 @@ export default function About() {
           recovers.
         </p>
         <p className="lead">
-          My GPA is 3.7, I hold the President’s Scholarship of Distinction, and I graduate in 2029.
+          My GPA is 3.7, and I hold the President’s Scholarship of Distinction.
         </p>
       </div>
       <div>

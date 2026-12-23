@@ -115,12 +115,18 @@ const lighting = /* glsl */ `
   vec3 light(vec3 P, vec3 N) {
     float out_ = smoothstep(-0.30, -0.02, P.z);
     if (N.z < -0.5 && P.z < 0.12) out_ = 0.0;
+    #ifdef INNER
+      out_ = 0.0;
+    #endif
     return mix(insideLight(P, N), outsideLight(P, N), out_);
   }
 
   // From outside, the room is only visible through the opening.
   void onlyThroughOpening() {
-    if (cameraPosition.z < 0.1 || vP.z > -0.02) return;
+    if (cameraPosition.z < 0.1) return;
+    #ifndef INNER
+      if (vP.z > -0.02) return;
+    #endif
     vec3 hit = mix(cameraPosition, vP, cameraPosition.z / (cameraPosition.z - vP.z));
     if (abs(hit.x) > uW * 0.5 + 0.09 || hit.y > uH + 0.12) discard;
   }

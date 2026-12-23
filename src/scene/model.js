@@ -24,6 +24,10 @@ const OAK = hex('#96703f')
 const CARD = hex('#c8a87c')
 const LEAF = hex('#33465a')
 
+// The door runs behind the wall over the opening and under its springs, clear of both.
+export const HEADER_Z = 0.025
+export const SPRINGS = { y: H + 0.52, z: -0.05, radius: 0.034 }
+
 const BENDS = 16 // the door's face and back bend at the same places, or one shows through the other
 
 /** A pile of coloured boxes and cylinders that draws in one call. */
@@ -107,21 +111,22 @@ async function room(W, breathe) {
   const roomW = W + 1.5
   const { depth: D, ceiling: C, railY, openerZ } = ROOM
   const p = pile()
+  const inner = pile() // never seen from outside, except through the opening
   const hw = W / 2
 
   // Inside: ceiling, side walls, back wall, the wall around the door
-  // (starting a little behind the wall, so none of it shows from outside)
-  const back = -D / 2 - 0.03
-  p.box(roomW, 0.1, D - 0.06, 0, C + 0.05, back, DRYWALL)
-  p.box(0.1, C, D - 0.06, -roomW / 2 - 0.05, C / 2, back, DRYWALL)
-  p.box(0.1, C, D - 0.06, roomW / 2 + 0.05, C / 2, back, DRYWALL)
-  p.box(roomW, C, 0.1, 0, C / 2, -D - 0.05, DRYWALL)
+  const long = D + HEADER_Z
+  const back = (HEADER_Z - D) / 2
+  inner.box(roomW, 0.1, long, 0, C + 0.05, back, DRYWALL)
+  inner.box(0.1, C, long, -roomW / 2 - 0.05, C / 2, back, DRYWALL)
+  inner.box(0.1, C, long, roomW / 2 + 0.05, C / 2, back, DRYWALL)
+  inner.box(roomW, C, 0.1, 0, C / 2, -D - 0.05, DRYWALL)
   const side = (roomW - W) / 2
   for (const s of [-1, 1]) {
-    p.box(side, C, 0.04, s * (hw + side / 2), C / 2, -0.08, DRYWALL)
-    p.box(0.09, 0.14, D - 0.06, s * (roomW / 2 - 0.01), 0.07, back, PALE)
+    inner.box(side, C, 0.02, s * (hw + side / 2), C / 2, -0.045, DRYWALL)
+    inner.box(0.09, 0.14, long, s * (roomW / 2 - 0.01), 0.07, back, PALE)
   }
-  p.box(W, C - H, 0.04, 0, H + (C - H) / 2, -0.08, DRYWALL)
+  inner.box(roomW, C - H, 0.008, 0, (C + H) / 2, HEADER_Z + 0.004, DRYWALL)
 
   await breathe()
 
@@ -129,13 +134,14 @@ async function room(W, breathe) {
   const eave = H + 0.27
   const wallW = 0.27
   for (const s of [-1, 1]) {
-    p.box(wallW, eave, 0.14, s * (hw + wallW / 2), eave / 2, 0.03, WALL)
+    p.box(wallW, H, 0.14, s * (hw + wallW / 2), H / 2, 0.03, WALL)
     p.box(0.10, H + 0.1, 0.05, s * (hw + 0.05), (H + 0.1) / 2, 0.12, TRIM)
   }
-  p.box(W, eave - H, 0.14, 0, H + (eave - H) / 2, 0.03, WALL)
+  p.box(W + wallW * 2, eave - H, 0.065, 0, (eave + H) / 2, 0.0675, WALL)
   p.box(W + 0.2, 0.10, 0.05, 0, H + 0.05, 0.12, TRIM)
-  p.box(W + wallW * 2 + 0.24, 0.07, 0.24, 0, eave + 0.035, 0.06, DARK)
-  p.box(W + wallW * 2 + 0.20, 0.02, 0.2, 0, eave + 0.08, 0.06, WALL)
+  p.box(W, 0.032, 0.03, 0, H + 0.004, 0.045, DARK) // the seal along the top of the door
+  p.box(W + wallW * 2 + 0.24, 0.07, 0.14, 0, eave + 0.035, 0.11, DARK)
+  p.box(W + wallW * 2 + 0.20, 0.02, 0.12, 0, eave + 0.08, 0.1, WALL)
   for (let y = 0.24; y < eave; y += 0.24) {
     for (const s of [-1, 1]) p.box(wallW - 0.1, 0.008, 0.012, s * (hw + wallW / 2 + 0.05), y, 0.1, hex('#3c4574'))
   }
@@ -148,10 +154,10 @@ async function room(W, breathe) {
     trackStrip(s * (hw + 0.07), 0.008, 0.06, STEEL, p)
     p.box(0.03, C - H - R, 0.03, s * (hw + 0.07), (C + H + R) / 2, -2.2, STEEL)
   }
-  p.tube(0.013, W + 0.3, 0, H + 0.24, -0.17, STEEL)
+  inner.tube(0.013, W + 0.3, 0, SPRINGS.y, SPRINGS.z, STEEL)
   for (const s of [-1, 1]) {
-    p.tube(0.06, 0.09, s * (hw + 0.06), H + 0.24, -0.17, STEEL)
-    for (let i = 0; i < 26; i++) p.tube(0.034, 0.013, s * (0.12 + i * 0.021), H + 0.24, -0.17, i % 2 ? DARK : STEEL)
+    inner.tube(0.06, 0.09, s * (hw + 0.06), SPRINGS.y, SPRINGS.z, STEEL)
+    for (let i = 0; i < 26; i++) inner.tube(SPRINGS.radius, 0.013, s * (0.12 + i * 0.021), SPRINGS.y, SPRINGS.z, i % 2 ? DARK : STEEL)
   }
 
   await breathe()
@@ -166,7 +172,9 @@ async function room(W, breathe) {
     p.box(0.05, 0.09, 0.05, s * (hw + 0.03), 0.15, -0.16, DARK)
     p.box(0.012, 0.012, 0.012, s * (hw + 0.03), 0.17, -0.19, s < 0 ? [1.3, 1.9, 1.4] : [2, 1.6, 1.15])
   }
-  return p.mesh()
+  const group = new THREE.Group()
+  group.add(p.mesh(), inner.mesh({ defines: { INNER: 1 } }))
+  return group
 }
 
 /** A bicycle seen side on, standing at (x, z). */
@@ -341,8 +349,8 @@ async function things(W, breathe) {
   }
   p.ball(0.12, 0.12, 0.12, -jamb - 0.2, 0.12, -0.66, OAK)
   onFloor(0.8, 0.7, -jamb - 0.05, -0.5, 0.5)
-  p.box(0.09, 0.14, 0.03, jamb + 0.12, 1.35, -0.115, PALE).box(0.045, 0.05, 0.02, jamb + 0.12, 1.36, -0.135, DUSK)
-  p.box(0.09, 0.14, 0.03, -jamb - 0.22, 1.35, -0.115, PALE).box(0.02, 0.045, 0.02, -jamb - 0.22, 1.35, -0.135, STEEL)
+  p.box(0.09, 0.14, 0.03, jamb + 0.12, 1.35, -0.065, PALE).box(0.045, 0.05, 0.02, jamb + 0.12, 1.36, -0.085, DUSK)
+  p.box(0.09, 0.14, 0.03, -jamb - 0.22, 1.35, -0.065, PALE).box(0.02, 0.045, 0.02, -jamb - 0.22, 1.35, -0.085, STEEL)
 
   await breathe()
 
