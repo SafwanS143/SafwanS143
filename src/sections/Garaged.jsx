@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Phone from '../garaged/Phone'
+import { drawFlatDoor } from '../garaged/flatDoor'
+import { HOPS } from '../garaged/machine'
+import { useDoor } from '../garaged/useDoor'
+import { stage } from '../scene/stage'
+import { useScene } from '../scene/useScene'
+
+const FACTS = [
+  ['It knows where the door really is.', 'Magnetic switches at both ends of the track confirm every move, so “Closed” in the app means the door is shut, even if someone used the wall button.'],
+  ['You can look before you press.', 'The app opens on live video from the garage at 15 frames a second, sent over WebRTC.'],
+  ['Nothing on the internet can connect to it.', 'The Raspberry Pi only makes outgoing connections. It accepts none from outside.'],
+  ['A late command does nothing.', 'Each one expires after 10 seconds, so a phone coming out of a dead zone can’t move the door by surprise.'],
+  ['It takes a reversal seriously.', 'If the door goes back up on its own, closing by voice stays off until someone has checked what was in the way.'],
+  ['It’s cheap to leave running.', 'AWS costs about US$0.10 to 0.20 a month.'],
+]
+
+export default function Garaged() {
+  const stageRef = useRef(null)
+  const pin = useRef(null)
+  const feed = useRef(null)
+  const flat = useRef(null)
+  const touched = useRef(false)
+  const [auto, setAuto] = useState(false)
+  const { door, sending, note, send, signal, moved } = useDoor()
+  useScene(stageRef, 'garage')
+
+  // The phone's live video is the scene behind it, cropped.
+  useEffect(() => {
+    stage.onFrame = (canvas, r, size) => {
+      const ctx = feed.current?.getContext('2d')
+      if (!ctx) return
+      const k = canvas.width / size.width
+      const w = r.w * 1.24
+      const h = w * 0.75
+      const x = Math.max(0, Math.min(size.width - w, r.mid - w / 2))
+      const y = Math.max(0, r.y + r.h / 2 - h * 0.54)
+      ctx.drawImage(canvas, x * k, y * k, w * k, h * k, 0, 0, 480, 360)
+    }
+    const draw = (d) => {
+      if (document.documentElement.classList.contains('scene-ready')) return
+      if (feed.current) drawFlatDoor(feed.current, d.open)
+      if (flat.current) drawFlatDoor(flat.current, d.open)
+    }
+    moved.current = draw
+    draw({ open: 1 })
+    return () => {
+      stage.onFrame = null
+      moved.current = null
+    }
+  }, [moved])
+
+  // Left alone, the phone presses Close itself, once.
+  useEffect(() => {
+    if (document.documentElement.classList.contains('calm')) return
+    let wait = 0
+    let tap = 0
+    const io = new IntersectionObserver(([e]) => {
+      clearTimeout(wait)
+      if (!e.isIntersecting || touched.current) return
+      wait = setTimeout(() => {
+        if (touched.current) return
+        touched.current = true
+        setAuto(true)
+        tap = setTimeout(() => {
+          setAuto(false)
+          send()
+        }, 650)
+      }, 1800)
+    }, { threshold: 0.85 })
+    io.observe(pin.current)
+    return () => {
+      io.disconnect()
+      clearTimeout(wait)
+      clearTimeout(tap)
+    }
+  }, [send])
+
+  const press = useCallback(() => {
+    touched.current = true
+    send()
+  }, [send])
+
+  return (
+    <section id="garaged" aria-labelledby="garaged-title">
+      <div className="indoors garaged-open">
+        <h2 id="garaged-title" className="big">The door you came in through is real. I built the system that opens it.</h2>
+        <p className="lead">
+          It’s called garaged. My family uses it to open and close our garage from a phone, by asking Siri, or through
+          Google Home. A Raspberry Pi presses the opener’s button for us. This one is a simulation with
+          the same rules, so go ahead and press it. Nothing here is connected to our house.
+        </p>
+      </div>
+
+      <div ref={stageRef} className="scene garage-stage">
+        <div ref={pin} className="pin">
+          <canvas ref={flat} className="garage-flat" width="960" height="720" aria-hidden="true" />
+          <div className="garage-window" data-garage-window="" aria-hidden="true" />
+          <div onPointerDown={() => { touched.current = true }} className="phone-spot">
+            <Phone door={door} sending={sending} note={note} onPress={press} feed={feed} auto={auto} />
+          </div>
+          <figure className="signal">
+            <div className="signal-track" aria-hidden="true">
+              <div className="signal-run" ref={signal} />
+              {HOPS.map((h) => <i key={h.id} style={{ flexGrow: h.ms }} />)}
+            </div>
+            <ol className="signal-hops">
+              {HOPS.map((h) => (
+                <li key={h.id} className={`hop-${h.id}`} style={{ flexGrow: h.ms }}>
+                  <span>{h.long && <span className="long">{h.long} </span>}{h.name}</span> <b>{h.label}</b>
+                </li>
+              ))}
+            </ol>
+            <figcaption>
+              One Siri close, measured on December 17, 2026: 314 ms from request to moving door. The bar is to scale and
+              plays 5 times slower. The door runs 3 times faster than the real one, which takes about 13 seconds.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div className="indoors garaged-facts">
+        <dl>
+          {FACTS.map(([t, d]) => (
+            <div key={t}>
+              <dt>{t}</dt>
+              <dd>{d}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="lead">
+          I built it with a Raspberry Pi 5, Python, Go, TypeScript, Terraform and AWS. In progress now: reaching the door
+          over home Wi-Fi when the internet is down.{' '}
+          <a className="link" href="https://github.com/SafwanS143/garaged" target="_blank" rel="noreferrer">Read the code on GitHub</a>
+        </p>
+      </div>
+    </section>
+  )
+}
