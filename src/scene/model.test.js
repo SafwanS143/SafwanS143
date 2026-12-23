@@ -4,9 +4,9 @@ import { buildGarage } from './model.js'
 
 // The door's face flexes as it starts and stops. If its back doesn't bend at
 // the same places, it comes through the face and covers the lettering.
-test('the back of the door never comes through its face', () => {
+test('the back of the door never comes through its face', async () => {
   for (const W of [1.8, 4.88]) {
-    const { root } = buildGarage(W, null)
+    const { root } = await buildGarage(W, null)
     const meshes = []
     root.traverse((o) => o.isMesh && o.material.defines?.FLEX !== undefined && meshes.push(o))
     const across = (mesh, keep) => {

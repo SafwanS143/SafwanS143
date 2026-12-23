@@ -91,7 +91,8 @@ export default function Garaged() {
         <p className="lead">
           It’s called garaged. My family uses it to open and close our garage from a phone, by asking Siri, or through
           Google Home. A Raspberry Pi presses the opener’s button for us. This one is a simulation with
-          the same rules, so go ahead and press it. Nothing here is connected to our house.
+          the same rules, so go ahead and press it. Nothing here is connected to our house.{' '}
+          <a className="link whitespace-nowrap" href="#garaged-facts">How it works</a>
         </p>
       </div>
 
@@ -122,22 +123,28 @@ export default function Garaged() {
           </figure>
         </div>
       </div>
+    </section>
+  )
+}
 
-      <div className="indoors garaged-facts">
-        <dl>
-          {FACTS.map(([t, d]) => (
-            <div key={t}>
-              <dt>{t}</dt>
-              <dd>{d}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="lead">
-          I built it with a Raspberry Pi 5, Python, Go, TypeScript, Terraform and AWS. In progress now: reaching the door
-          over home Wi-Fi when the internet is down.{' '}
-          <a className="link" href="https://github.com/SafwanS143/garaged" target="_blank" rel="noreferrer">Read the code on GitHub</a>
-        </p>
-      </div>
+/** The rest of the story, for whoever wants it, after the work history. */
+export function GaragedFacts() {
+  return (
+    <section id="garaged-facts" className="indoors garaged-facts" aria-labelledby="facts-title">
+      <h2 id="facts-title" className="big">How the garage door works</h2>
+      <dl>
+        {FACTS.map(([t, d]) => (
+          <div key={t}>
+            <dt>{t}</dt>
+            <dd>{d}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="lead">
+        I built it with a Raspberry Pi 5, Python, Go, TypeScript, Terraform and AWS. In progress now: reaching the door
+        over home Wi-Fi when the internet is down.{' '}
+        <a className="link" href="https://github.com/SafwanS143/garaged" target="_blank" rel="noreferrer">Read the code on GitHub</a>
+      </p>
     </section>
   )
 }

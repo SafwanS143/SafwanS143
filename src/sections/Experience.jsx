@@ -57,7 +57,7 @@ export default function Experience() {
 
   return (
     <section ref={ref} id="experience" className="indoors experience" aria-labelledby="experience-title">
-      <div className="rail" data-rail="" aria-hidden="true" />
+      <div className="rail" aria-hidden="true" />
       <div className="ruler-col" aria-hidden="true">
         <div ref={ruler} className="ruler">
           {YEARS.map((y) => <span key={y.label} data-at={y.at} className="year" style={{ top: top(y.at) }}>{y.label}</span>)}

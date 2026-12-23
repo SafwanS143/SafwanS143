@@ -5,7 +5,7 @@
 export const stage = {
   /** Which window onto the scene is on screen: 'hero' | 'garage' | 'contact' | null */
   view: null,
-  hero: 0, // 0 outside with the door shut, 1 inside looking up at the rail
+  hero: 0, // 0 outside with the door shut, 1 inside, turned round to face it
   contact: 0, // 0 open, 1 shut
   sim: 1, // how open the phone's door is
   ready: false,
@@ -21,8 +21,13 @@ export function redraw() {
 
 const readers = new Set()
 
+const showing = new Set()
+
+/** Two windows can be on screen at once; the one that came last is drawn. */
 export function setView(view, on) {
-  const next = on ? view : stage.view === view ? null : stage.view
+  showing.delete(view)
+  if (on) showing.add(view)
+  const next = [...showing].at(-1) ?? null
   if (next === stage.view) return
   stage.view = next
   readers.forEach((fn) => fn(next))

@@ -8,7 +8,6 @@ import { stage } from './stage'
 
 const { H } = DOOR
 const FOV = 38
-const RAIL_PX = 14 // --rail-w in index.css
 const html = () => document.documentElement
 const calm = () => html().classList.contains('calm')
 
@@ -21,6 +20,25 @@ const ramp = (x, a, b) => {
 /** Let the browser do anything it's waiting to do. */
 const breathe = () => window.scheduler?.yield?.() ?? new Promise((r) => setTimeout(r))
 const tanHalf = (deg) => Math.tan((deg * Math.PI) / 360)
+
+/**
+ * Compile the shaders one at a time. Sent all together, the page has to wait
+ * for the graphics driver, which on a first visit takes long enough to notice.
+ */
+async function compile(gl, root, camera, scene) {
+  const seen = new Set()
+  const meshes = []
+  root.traverse((o) => {
+    if (!o.isMesh) return
+    const key = o.material.fragmentShader + JSON.stringify(o.material.defines)
+    if (!seen.has(key)) meshes.push(o)
+    seen.add(key)
+  })
+  for (const mesh of meshes) {
+    await gl.compileAsync(mesh, camera, scene)
+    await breathe()
+  }
+}
 
 /** A box on the page, relative to the pinned screen it sits in. */
 function rectIn(el) {
@@ -36,6 +54,24 @@ function outsideCamera(rect, W, size) {
     x: (size.width / 2 - (rect.x + rect.w / 2)) * perPx,
     y: H / 2 + (rect.y + rect.h / 2 - size.height / 2) * perPx,
     z: (size.height * perPx) / 2 / tanHalf(FOV),
+  }
+}
+
+/** The camera up by the opener, where the real one is, looking back at the door. */
+function insideCamera(window_, W, size) {
+  const from = { x: 0.34, y: H - 0.12, z: -5.2 }
+  const at = { x: 0, y: H * 0.47, z: 0 }
+  const d = Math.hypot(from.y - at.y, from.z)
+  const half = clamp((W * size.height) / (2 * d * window_.wide), tanHalf(26), tanHalf(84))
+  return {
+    ...from,
+    half,
+    wide: (W * size.height) / (2 * d * half), // the door's width on screen
+    // Turned to the left, past the tools on the wall
+    yaw: Math.PI - Math.atan2(from.x - at.x, at.z - from.z),
+    pitch: -Math.atan2(from.y - at.y, Math.hypot(from.x - at.x, from.z - at.z)),
+    shiftX: size.width / 2 - (window_.x + window_.w / 2),
+    shiftY: size.height / 2 - (window_.y + window_.h / 2),
   }
 }
 
@@ -57,13 +93,11 @@ function Scene() {
       const hero = document.querySelector('[data-door="hero"]')
       const contact = document.querySelector('[data-door="contact"]') ?? hero
       const window_ = document.querySelector('[data-garage-window]') ?? hero
-      const railEl = document.querySelector('[data-rail]')
       const rect = rectIn(hero)
       const W = H * (rect.w / rect.h)
       const garage = rectIn(window_)
       // As wide as it can be without the door's height leaving its window
       garage.wide = Math.min(garage.w, garage.h * (W / H) * (size.width > size.height ? 1.1 : 0.88))
-      const rail = railEl ? railEl.getBoundingClientRect().left + RAIL_PX / 2 : RAIL_PX
       const px = Math.min(2048, Math.round(rect.w * Math.min(devicePixelRatio, 2) * 1.25))
       const maps = []
       for (const door of [hero, contact]) {
@@ -71,12 +105,12 @@ function Scene() {
         await breathe()
       }
       const old = built.current
-      const model = old && Math.abs(old.model.W - W) < 0.001 ? old.model : buildGarage(W, maps[0])
+      const model = old && Math.abs(old.model.W - W) < 0.001 ? old.model : await buildGarage(W, maps[0], breathe)
       await breathe()
-      if (model !== old?.model) await gl.compileAsync(model.root, camera, scene)
+      if (model !== old?.model) await compile(gl, model.root, camera, scene)
       gl.initTexture(maps[0])
       await breathe()
-      const next = { model, hero: rect, contact: rectIn(contact), garage, rail, W, maps }
+      const next = { model, hero: rect, contact: rectIn(contact), garage, W, maps }
       if (!live) {
         maps.forEach((m) => m.dispose())
         if (model !== old?.model) model.dispose()
@@ -120,7 +154,9 @@ function Scene() {
     const door =
       view === 'garage' ? stage.sim
         : view === 'contact' ? 1 - ramp(goal, 0.12, 0.86)
-          : still ? 1 : ramp(goal, 0.02, 0.6)
+          : still ? 1
+            : goal > 0.96 ? stage.sim // turned round: it's the phone's door from here
+              : ramp(goal, 0.02, 0.5)
 
     let moving = false
     if (n.view !== view || n.layout !== layout) {
@@ -153,63 +189,50 @@ function Scene() {
     garage.setDoor(n.open, n.flex)
 
     camera.clearViewOffset()
-    camera.rotation.set(0, 0, 0)
+    camera.rotation.set(0, 0, 0, 'YXZ')
     camera.near = 0.05
     camera.far = 120
-    shared.uWash.value = 0
-    garage.mist.visible = view !== 'garage'
+    garage.mist.visible = view !== 'garage' && !(view === 'hero' && n.p > 0.55)
     // Standing open for reduced motion, the name reads against a bare wall.
     garage.props.visible = !(still && view === 'hero')
 
+    const inside = insideCamera(layout.garage, layout.W, size)
+    let turned = 0 // 0 the way you came in, 1 looking back at the door
     if (view === 'garage') {
-      // Up by the opener, where the real camera is
-      const r = layout.garage
-      const from = { x: 0.34, y: H - 0.12, z: -5.2 }
-      const at = { x: 0, y: H * 0.47, z: 0 }
-      const wide = r.wide
-      const d = Math.hypot(from.y - at.y, from.z)
-      camera.fov = clamp((Math.atan((layout.W * size.height) / (2 * d * wide)) * 360) / Math.PI, 26, 84)
-      n.wide = (layout.W * size.height) / (2 * d * tanHalf(camera.fov))
-      camera.position.set(from.x, from.y, from.z)
-      camera.lookAt(at.x, at.y, at.z)
-      camera.setViewOffset(size.width, size.height, size.width / 2 - (r.x + r.w / 2), size.height / 2 - (r.y + r.h / 2), size.width, size.height)
+      turned = 1
+      camera.position.set(inside.x, inside.y, inside.z)
       shared.uTungsten.value = 0.2
       shared.uLamp.value = 1.08
-      garage.railMesh.scale.x = 0.035
     } else {
-      camera.fov = FOV
       const a = outsideCamera(layout[view], layout.W, size)
       const p = n.p
       if (view === 'contact') {
         camera.position.set(a.x, a.y, a.z * mix(0.86, 1, ramp(p, 0, 0.9)))
         shared.uTungsten.value = 1
         shared.uLamp.value = 1
-        garage.railMesh.scale.x = 0.035
       } else {
-        // In under the door, then up to the ceiling, until the rail is where
-        // the timeline starts.
-        const endY = 0.42
-        const perPx = (2 * (ROOM.railY - 0.025 - endY) * tanHalf(FOV)) / size.height
-        const end = { x: (size.width / 2 - layout.rail) * perPx, z: -4.3 }
-        const go = ramp(p, 0.06, 0.98)
+        // In under the door, a look at the bench, then round to face the door
+        // from exactly where the phone's section picks it up.
+        turned = ramp(p, 0.58, 0.95)
+        const back = ramp(p, 0.54, 0.95)
         camera.position.set(
-          mix(a.x, end.x, ramp(p, 0.5, 0.95)),
-          mix(mix(a.y, 1.3, ramp(p, 0.1, 0.55)), endY, ramp(p, 0.62, 0.96)),
-          mix(a.z, end.z, go),
+          mix(a.x, inside.x, back),
+          mix(mix(a.y, 1.42, ramp(p, 0.08, 0.46)), inside.y, back),
+          mix(mix(a.z, -2.2, ramp(p, 0.04, 0.64)), inside.z, back),
         )
-        camera.rotation.x = (Math.PI / 2) * ramp(p, 0.62, 0.95)
-        shared.uTungsten.value = still ? 0.55 : mix(1, 0.05, ramp(p, 0.3, 0.6))
-        shared.uLamp.value = mix(1, 1.14, ramp(p, 0.3, 0.6))
-        shared.uWash.value = ramp(p, 0.86, 0.985)
-        garage.railMesh.scale.x = RAIL_PX * perPx
+        shared.uTungsten.value = still ? 0.55 : mix(1, 0.2, ramp(p, 0.26, 0.52))
+        shared.uLamp.value = mix(1, 1.08, ramp(p, 0.26, 0.52))
       }
     }
+    camera.rotation.set(inside.pitch * turned, inside.yaw * turned, 0, 'YXZ')
+    camera.fov = (Math.atan(mix(tanHalf(FOV), inside.half, turned)) * 360) / Math.PI
+    if (turned) camera.setViewOffset(size.width, size.height, inside.shiftX * turned, inside.shiftY * turned, size.width, size.height)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     gl.render(scene, camera)
     if (view === 'garage') {
       const r = layout.garage
-      stage.onFrame?.(gl.domElement, { x: r.x + r.w / 2, y: r.y + r.h / 2, w: n.wide, h: (n.wide * H) / layout.W }, size)
+      stage.onFrame?.(gl.domElement, { x: r.x + r.w / 2, y: r.y + r.h / 2, w: inside.wide, h: (inside.wide * H) / layout.W }, size)
     }
 
     if (!stage.ready) {

@@ -33,7 +33,7 @@ function pile() {
     const g = geometry.index ? geometry.toNonIndexed() : geometry
     const n = g.attributes.position.count
     const tint = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) tint.set(colour, i * 3)
+    for (let i = 0; i < n * 3; i++) tint[i] = colour[i % 3]
     g.setAttribute('tint', new THREE.BufferAttribute(tint, 3))
     parts.push(g)
     return api
@@ -103,7 +103,7 @@ function trackStrip(x, width, inset, colour, group) {
   }
 }
 
-function room(W) {
+async function room(W, breathe) {
   const roomW = W + 1.5
   const { depth: D, ceiling: C, railY, openerZ } = ROOM
   const p = pile()
@@ -123,6 +123,8 @@ function room(W) {
   }
   p.box(W, C - H, 0.04, 0, H + (C - H) / 2, -0.08, DRYWALL)
 
+  await breathe()
+
   // Outside: a small detached garage with a flat roof
   const eave = H + 0.27
   const wallW = 0.27
@@ -138,6 +140,8 @@ function room(W) {
     for (const s of [-1, 1]) p.box(wallW - 0.1, 0.008, 0.012, s * (hw + wallW / 2 + 0.05), y, 0.1, hex('#3c4574'))
   }
 
+  await breathe()
+
   // Tracks, hangers, and the shaft and springs over the door
   for (const s of [-1, 1]) {
     trackStrip(s * (hw + 0.045), 0.05, 0.085, STEEL, p)
@@ -149,6 +153,8 @@ function room(W) {
     p.tube(0.06, 0.09, s * (hw + 0.06), H + 0.24, -0.17, STEEL)
     for (let i = 0; i < 26; i++) p.tube(0.034, 0.013, s * (0.12 + i * 0.021), H + 0.24, -0.17, i % 2 ? DARK : STEEL)
   }
+
+  await breathe()
 
   // Opener: hung at the far end of the rail
   p.box(0.34, 0.17, 0.46, 0, railY - 0.03, openerZ - 0.2, PALE)
@@ -189,7 +195,7 @@ function bicycle(p, x, z) {
 }
 
 /** What's kept in here. Still two draw calls: the things, and their shadows. */
-function things(W) {
+async function things(W, breathe) {
   const roomW = W + 1.5
   const hr = roomW / 2
   const { depth: D } = ROOM
@@ -222,6 +228,8 @@ function things(W) {
   for (const [i, c] of [PALE, DUSK, PERI].entries()) can(left + bench * (0.2 + i * 0.105), 0.3, -D + 0.32, 0.085, 0.2, c)
   p.box(bench * 0.28, 0.24, 0.34, left + bench * 0.72, 0.42, -D + 0.32, CARD).box(0.05, 0.242, 0.342, left + bench * 0.72, 0.42, -D + 0.32, PALE)
 
+  await breathe()
+
   // Tools on the pegboard
   const wide = bench - 0.1
   const wall = -D + 0.05
@@ -245,6 +253,8 @@ function things(W) {
   for (const r of [0.13, 0.108, 0.086]) p.ring(r, 0.011, peg(0.89), 1.86, wall + 0.01, r > 0.12 ? DUSK : PERI)
   p.box(0.3, 0.035, 0.012, peg(0.55), 1.5, wall, STEEL).box(0.035, 0.12, 0.012, peg(0.55) - 0.13, 1.545, wall, STEEL)
   p.box(0.26, 0.05, 0.035, peg(0.16), 1.47, wall, PERI)
+
+  await breathe()
 
   // The parts cabinet that comes back later, and the bins under it
   const cw = Math.min(1.5, roomW * 0.32)
@@ -275,6 +285,8 @@ function things(W) {
   }
   onFloor(bin * 3 + 0.5, 0.95, cx, -D + 0.36, 0.6)
 
+  await breathe()
+
   // Between them, when the garage is wide enough: a window, and a bicycle under it
   const gap = [left + bench, cx - cw / 2]
   if (gap[1] - gap[0] > 1.5) {
@@ -287,6 +299,8 @@ function things(W) {
     onFloor(1.95, 0.6, x, -D + 0.32, 0.5)
     onBack(1.6, 0.8, x + 0.03, 0.46, 0.2)
   }
+
+  await breathe()
 
   // Left wall: a ladder, garden tools on hooks, and the other season's tyres
   const lx = -hr + 0.16
@@ -309,6 +323,17 @@ function things(W) {
   for (let i = 0; i < 4; i++) p.ring(0.215, 0.092, -hr + 0.34, 0.1 + i * 0.185, tz, RUBBER, 'y').tube(0.15, 0.13, -hr + 0.34, 0.1 + i * 0.185, tz, STEEL, 'y')
   onFloor(1.05, 1.05, -hr + 0.38, tz, 0.6)
 
+  await breathe()
+
+  // Between the ladder and the tyres: a shelf, and the garden hose under it
+  const hz = -4.15
+  p.box(0.2, 0.03, 1.1, -hr + 0.1, 1.62, hz, WOOD)
+  for (const s of [-1, 1]) p.box(0.16, 0.12, 0.025, -hr + 0.08, 1.55, hz + s * 0.42, OAK)
+  for (const [i, c] of [PERI, PALE, DUSK].entries()) can(-hr + 0.11, 1.635, hz - 0.4 + i * 0.2, 0.075, 0.17, c)
+  p.box(0.16, 0.2, 0.34, -hr + 0.1, 1.735, hz + 0.32, CARD)
+  for (const [i, r] of [0.25, 0.222, 0.194, 0.235].entries()) p.ring(r, 0.014, -hr + 0.05 + (i % 2) * 0.026, 1.12, hz, i % 2 ? PERI : DUSK, 'x')
+  p.box(0.1, 0.05, 0.12, -hr + 0.05, 1.34, hz, DARK).rod([-hr + 0.06, 0.9, hz + 0.1], [-hr + 0.06, 0.62, hz + 0.16], 0.014, DUSK)
+
   // Either side of the door: hockey sticks and a ball, and the button on the wall
   const jamb = W / 2 + 0.36
   for (const [i, x] of [-jamb, -jamb - 0.13].entries()) {
@@ -318,6 +343,8 @@ function things(W) {
   onFloor(0.8, 0.7, -jamb - 0.05, -0.5, 0.5)
   p.box(0.09, 0.14, 0.03, jamb + 0.12, 1.35, -0.115, PALE).box(0.045, 0.05, 0.02, jamb + 0.12, 1.36, -0.135, DUSK)
   p.box(0.09, 0.14, 0.03, -jamb - 0.22, 1.35, -0.115, PALE).box(0.02, 0.045, 0.02, -jamb - 0.22, 1.35, -0.135, STEEL)
+
+  await breathe()
 
   // Right wall: steel shelves
   const deep = Math.min(0.42, 0.24 + roomW * 0.03)
@@ -347,9 +374,12 @@ function things(W) {
   const y = ROOM.ceiling - 0.02
   p.rod([0.1, y, ROOM.openerZ - 0.4], [0.1, y, -D + 0.02], 0.008, DARK).box(0.09, 0.13, 0.02, 0.1, ROOM.ceiling - 0.16, -D + 0.01, PALE)
 
+  await breathe()
+
   const group = new THREE.Group()
   const shadows = dark.shadow()
   shadows.renderOrder = 1
+  await breathe()
   group.add(p.mesh(), shadows)
   return group
 }
@@ -394,7 +424,8 @@ function panelBack(W) {
   return p
 }
 
-export function buildGarage(W, map) {
+/** Built in short steps, with `breathe` between them so the page stays responsive. */
+export async function buildGarage(W, map, breathe = async () => {}) {
   const root = new THREE.Group()
   const { depth: D, ceiling: C, railY, openerZ } = ROOM
   shared.uW.value = W
@@ -407,13 +438,15 @@ export function buildGarage(W, map) {
   dome.renderOrder = -1
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 60).rotateX(-Math.PI / 2).translate(0, 0, 30), concrete())
   const slab = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.5, D).rotateX(-Math.PI / 2).translate(0, 0, -D / 2), ground.material)
-  const props = things(W)
-  root.add(dome, ground, slab, room(W), props, street())
+  const props = await things(W, breathe)
+  await breathe()
+  const walls = await room(W, breathe)
+  await breathe()
+  root.add(dome, ground, slab, walls, props, street())
+  await breathe()
 
-  // The rail is 1 m wide here and scaled to match the page's rail on screen.
   const railLength = -openerZ - 0.1
-  const railMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, railLength).translate(0, railY, -0.1 - railLength / 2), rail())
-  root.add(railMesh)
+  root.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, railLength).translate(0, railY, -0.1 - railLength / 2), rail()))
 
   // Four panels, sharing geometry
   const face = new THREE.PlaneGeometry(W, PANEL, BENDS, 1).translate(0, PANEL / 2, 0)
@@ -483,5 +516,5 @@ export function buildGarage(W, map) {
     })
   }
 
-  return { root, railMesh, mist, props, setDoor, dispose, W }
+  return { root, mist, props, setDoor, dispose, W }
 }

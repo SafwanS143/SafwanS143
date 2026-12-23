@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 const PLACES = [
-  { id: 'experience', label: 'Experience' },
   { id: 'garaged', label: 'Garage door' },
+  { id: 'experience', label: 'Experience' },
   { id: 'projects', label: 'Projects' },
   { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },
@@ -20,7 +20,7 @@ export default function Nav() {
       // It sits straight on the sky until the scene starts to move under it.
       const moved = scene?.classList.contains('hero') && -scene.getBoundingClientRect().top > innerHeight * 0.04
       const pinned = scene ? scene.offsetHeight - innerHeight : 0
-      const indoors = moved && (pinned < 10 || -scene.getBoundingClientRect().top > pinned * 0.44)
+      const indoors = moved && (pinned < 10 || -scene.getBoundingClientRect().top > pinned * 0.38)
       setOver(!scene || indoors ? 'page' : moved ? 'dusk' : 'night')
     }
     at()

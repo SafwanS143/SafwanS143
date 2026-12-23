@@ -16,7 +16,6 @@ export const shared = {
   uTungsten: { value: 1 }, // the lamp seen from outside is warm; inside, your eyes adjust
   uLamp: { value: 1 },
   uFlex: { value: 0 },
-  uWash: { value: 0 }, // 1: everything but the rail is the page's own drywall colour
 }
 
 const vertex = /* glsl */ `
@@ -48,7 +47,7 @@ const vertex = /* glsl */ `
 
 const lighting = /* glsl */ `
   precision highp float;
-  uniform float uGap, uW, uH, uDepth, uRoomW, uCeil, uTungsten, uLamp, uWash;
+  uniform float uGap, uW, uH, uDepth, uRoomW, uCeil, uTungsten, uLamp;
   varying vec3 vP, vN;
   varying vec2 vUv;
 
@@ -132,7 +131,7 @@ const lighting = /* glsl */ `
     c = mix(c, hi, step(0.72, c));
     c = pow(max(c, 0.0), vec3(1.0 / 2.2));
     c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
-    return vec4(mix(c, vec3(0.9451, 0.9490, 0.9333), uWash), 1.0);
+    return vec4(c, 1.0);
   }
 `
 
@@ -198,7 +197,7 @@ export const shade = () =>
     void main() {
       onlyThroughOpening();
       vec2 e = smoothstep(0.0, 0.42, vUv) * smoothstep(0.0, 0.42, 1.0 - vUv);
-      gl_FragColor = vec4(0.05, 0.05, 0.12, vTint.r * e.x * e.y * (1.0 - uWash));
+      gl_FragColor = vec4(0.05, 0.05, 0.12, vTint.r * e.x * e.y);
     }`,
     { transparent: true, depthWrite: false, defines: { VERTEX_TINT: 1 } },
   )
@@ -259,14 +258,13 @@ export const concrete = () =>
       gl_FragColor = finish(c);
     }`)
 
-/** The opener's rail. It ends up as the page's timeline, so it keeps its colour. */
+/** The opener's rail, in the blue of the timeline's rail. */
 export const rail = () =>
   material(/* glsl */ `
     void main() {
       onlyThroughOpening();
-      vec3 page = vec3(0.184, 0.247, 0.561);
-      vec3 c = lin(page) * light(vP, normalize(vN));
-      gl_FragColor = vec4(mix(pow(min(c, 1.0), vec3(1.0 / 2.2)), page, uWash), 1.0);
+      vec3 c = lin(vec3(0.184, 0.247, 0.561)) * light(vP, normalize(vN));
+      gl_FragColor = vec4(pow(min(c, 1.0), vec3(1.0 / 2.2)), 1.0);
     }`)
 
 /** Dusk, with a line of trees and a few windows across the street. */

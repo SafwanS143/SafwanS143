@@ -71,7 +71,7 @@ main { position: relative; z-index: 1; }
 .indoors { position: relative; background: var(--color-drywall); }
 
 /* Scroll length only where there's a 3D door to move. */
-.gl:not(.calm) .hero { height: 290svh; }
+.gl:not(.calm) .hero { height: 330svh; }
 .gl:not(.calm) .contact { height: 230svh; }
 .gl:not(.calm) .scene > .pin { position: sticky; top: 0; }
 
@@ -212,6 +212,8 @@ main { position: relative; z-index: 1; }
 /* -- garaged -------------------------------------------------------------- */
 
 .garaged-open { padding: clamp(6rem, 18svh, 11rem) var(--gutter) clamp(4rem, 12svh, 7rem); }
+/* Standing still, the hero and the demo are different views, so never both at once. */
+.calm .garaged-open { min-height: 100lvh; }
 .garaged-open .big { max-width: 17ch; }
 .garaged-open .lead { max-width: 40rem; margin-top: 2rem; }
 
@@ -319,7 +321,8 @@ main { position: relative; z-index: 1; }
 .signal figcaption { grid-area: 1 / 2; justify-self: end; max-width: 38rem; font-size: 0.9375rem; line-height: 1.45; color: #c6cce6; }
 
 .garaged-facts { padding: clamp(5rem, 14svh, 8rem) var(--gutter) clamp(6rem, 16svh, 10rem); }
-.garaged-facts dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 2.5rem clamp(2rem, 5vw, 5rem); }
+.garaged-facts .big { font-size: clamp(2.25rem, 5vw, 4.25rem); }
+.garaged-facts dl { margin-top: clamp(2.5rem, 7svh, 4rem); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 2.5rem clamp(2rem, 5vw, 5rem); }
 .garaged-facts dt { font-size: 1.375rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.012em; text-wrap: balance; }
 .garaged-facts dd { margin-top: 0.6rem; color: var(--ink-2); }
 .garaged-facts .lead { max-width: 46rem; margin-top: clamp(3.5rem, 9svh, 6rem); }
