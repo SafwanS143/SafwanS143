@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { redraw, stage } from '../scene/stage'
-import { advance, HOPS, press, SPEED, start, step } from './machine'
+import { advance, HOPS, press, SPEED, start, step, TOTAL_MS } from './machine'
 
 /** The signal is drawn this much slower than it really was, so you can see it. */
 export const SLOWER = 5
 const TOTAL = HOPS.reduce((n, h) => n + h.ms, 0)
 const TO_RELAY = TOTAL - HOPS.at(-1).ms
 
-/** Light up each hop's name as the signal gets to it. */
+/** Light up each hop's name as the signal gets to it, and count the time. */
 function reach(run, ms) {
   let at = 0
+  const total = run?.closest('.signal').querySelector('[data-total]')
+  if (total) total.textContent = Math.round(Math.min(ms / TOTAL, 1) * TOTAL_MS)
   run?.closest('.signal').querySelectorAll('li').forEach((li, i) => {
     li.classList.toggle('hit', ms > at)
     at += HOPS[i].ms

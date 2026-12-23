@@ -190,7 +190,20 @@ export const enamel = (map) =>
     },
   )
 
-/** Concrete: the driveway outside, the slab inside. */
+/** Soft shadows where things meet the floor and the wall. Tint is how dark. */
+export const shade = () =>
+  material(
+    /* glsl */ `
+    varying vec3 vTint;
+    void main() {
+      onlyThroughOpening();
+      vec2 e = smoothstep(0.0, 0.42, vUv) * smoothstep(0.0, 0.42, 1.0 - vUv);
+      gl_FragColor = vec4(0.05, 0.05, 0.12, vTint.r * e.x * e.y * (1.0 - uWash));
+    }`,
+    { transparent: true, depthWrite: false, defines: { VERTEX_TINT: 1 } },
+  )
+
+/** Concrete: the driveway outside with grass either side, the slab inside. */
 export const concrete = () =>
   material(/* glsl */ `
     void main() {
@@ -209,6 +222,15 @@ export const concrete = () =>
 
       // An older, darker slab outside, so the words on it stay readable
       base *= mix(1.0, 0.60, smoothstep(0.0, 1.2, vP.z));
+      // Inside, a joint down the middle and across, and years of use
+      float inside = 1.0 - outside;
+      vec2 k = vec2(abs(vP.x), abs(vP.z + uDepth * 0.5));
+      base *= 1.0 - 0.32 * inside * (1.0 - smoothstep(0.0, wide, min(k.x, k.y)));
+      base *= 1.0 - 0.16 * inside * smoothstep(0.52, 0.86, noise(vP.xz * 1.1 + 4.0) * 0.7 + noise(vP.xz * 5.0) * 0.3);
+      // Grass past the edge of the driveway
+      float grass = smoothstep(0.0, 0.05, abs(vP.x) - uW * 0.5 - 0.6 - 0.05 * noise(vP.xz * 9.0)) * outside;
+      float blades = noise(vP.xz * vec2(60.0, 34.0)) * fade + noise(vP.xz * 3.0) * 0.5;
+      base = mix(base, lin(vec3(0.33, 0.42, 0.44)) * (0.6 + 0.7 * blades), grass);
       vec3 c = base * light(vP, N);
 
       if (vP.z > 0.0) {
@@ -222,7 +244,7 @@ export const concrete = () =>
           float glow = inX * smoothstep(uGap + blur * 0.35, uGap - blur * 0.35, hit.y);
           float door = inX * smoothstep(uGap - blur, uGap + blur, hit.y) * smoothstep(uH + blur, uH - blur, hit.y);
           float fres = 0.05 + 0.75 * pow(1.0 - sat(V.y), 3.0);
-          c += fres * (glow * lampColour() * uLamp * 0.85 + door * vec3(0.30, 0.24, 0.15) * 0.55);
+          c += (1.0 - grass) * fres * (glow * lampColour() * uLamp * 0.85 + door * vec3(0.30, 0.24, 0.15) * 0.55);
         }
         // The halo of a thin line of light on the ground
         float gapGlow = smoothstep(uW * 0.5 + 0.25, uW * 0.5 - 0.35, abs(vP.x));

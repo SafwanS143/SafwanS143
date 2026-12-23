@@ -1,10 +1,10 @@
 import { useRef } from 'react'
-import { magnet, monthAt, MONTHS, roles, YEARS } from '../data/experience'
+import { aside, magnet, monthAt, MONTHS, roles, YEARS } from '../data/experience'
 import { gsap, ScrollTrigger, useGSAP } from '../scene/useScene'
 import Magnet from './Magnet'
 
 const top = (month) => `${((MONTHS - month) / MONTHS) * 100}%`
-const [wolf, fintech, glocal, inilabs] = roles
+const [wolf, glocal, inilabs] = roles
 
 export default function Experience() {
   const ref = useRef(null)
@@ -26,6 +26,7 @@ export default function Experience() {
     }
     const calm = document.documentElement.classList.contains('calm')
     const move = calm ? (y) => gsap.set(trolley.current, { y }) : gsap.quickTo(trolley.current, 'y', { duration: 0.35, ease: 'power3' })
+    const years = [...ref.current.querySelectorAll('[data-at]')]
     const marks = [...ref.current.querySelectorAll('[data-role]')]
     const place = (self) => {
       if (!stops.length) return
@@ -38,6 +39,7 @@ export default function Experience() {
       const month = m1 + (m2 - m1) * t
       move(((MONTHS - month) / MONTHS) * length)
       date.current.textContent = monthAt(month - 0.001)
+      years.forEach((el) => el.classList.toggle('covered', Math.abs(month - el.dataset.at) < 1.7)) // by the date on the trolley
       marks.forEach((m) => m.classList.toggle('on', month >= +m.dataset.start && month <= +m.dataset.end))
     }
     ScrollTrigger.create({
@@ -58,10 +60,10 @@ export default function Experience() {
       <div className="rail" data-rail="" aria-hidden="true" />
       <div className="ruler-col" aria-hidden="true">
         <div ref={ruler} className="ruler">
-          {YEARS.map((y) => <span key={y.label} className="year" style={{ top: top(y.at) }}>{y.label}</span>)}
+          {YEARS.map((y) => <span key={y.label} data-at={y.at} className="year" style={{ top: top(y.at) }}>{y.label}</span>)}
           {[magnet, ...roles].map((r) => (
             <div key={r.id} data-role="" data-start={r.from} data-end={r.to} className={`span span-${r.id}`} style={{ top: top(r.to), height: `${((r.to - r.from) / MONTHS) * 100}%` }}>
-              <span>{r.company}</span>
+              <span><b>{r.company}</b> <i>{r.short}</i></span>
             </div>
           ))}
           <div ref={trolley} className="trolley"><span ref={date}>Dec 2026</span></div>
@@ -73,9 +75,9 @@ export default function Experience() {
         <Magnet />
         <div className="roles">
           <Role role={wolf} />
-          <div className="roles-pair" data-from={fintech.to} data-to={fintech.from}>
-            <Role role={fintech} nested />
-            <Role role={glocal} nested />
+          <div className="role-beside">
+            <Role role={glocal} />
+            <aside aria-label="Contract work in 2025">{aside}</aside>
           </div>
           <Role role={inilabs} />
         </div>
@@ -84,10 +86,9 @@ export default function Experience() {
   )
 }
 
-function Role({ role, nested }) {
-  const span = nested ? {} : { 'data-from': role.to, 'data-to': role.from }
+function Role({ role }) {
   return (
-    <article className="role" {...span}>
+    <article className="role" data-from={role.to} data-to={role.from}>
       <h3>{role.company}</h3>
       <p className="role-line">{role.title}, {role.dates}, {role.location}</p>
       <p>{role.text}</p>

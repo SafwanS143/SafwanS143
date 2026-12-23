@@ -8,7 +8,7 @@ export default function Contact() {
   useScene(ref, 'contact', 'contact')
 
   useGSAP(() => {
-    ScrollTrigger.create({ trigger: ref.current, start: '80% bottom', end: 'max', toggleClass: 'shut' })
+    ScrollTrigger.create({ trigger: ref.current, start: '98% bottom', end: 'max', toggleClass: 'shut' })
   }, { scope: ref })
 
   // The real link sits on the door and takes over from the paint once it's shut.

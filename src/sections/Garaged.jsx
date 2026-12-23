@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Phone from '../garaged/Phone'
 import { drawFlatDoor } from '../garaged/flatDoor'
-import { HOPS } from '../garaged/machine'
+import { HOPS, TOTAL_MS } from '../garaged/machine'
 import { useDoor } from '../garaged/useDoor'
 import { stage } from '../scene/stage'
 import { useScene } from '../scene/useScene'
@@ -103,6 +103,7 @@ export default function Garaged() {
             <Phone door={door} sending={sending} note={note} onPress={press} feed={feed} auto={auto} />
           </div>
           <figure className="signal">
+            <p className="signal-total"><strong><span data-total="">{TOTAL_MS}</span> ms</strong> from request to door moving</p>
             <div className="signal-track" aria-hidden="true">
               <div className="signal-run" ref={signal} />
               {HOPS.map((h) => <i key={h.id} style={{ flexGrow: h.ms }} />)}
@@ -115,8 +116,8 @@ export default function Garaged() {
               ))}
             </ol>
             <figcaption>
-              One Siri close, measured on December 17, 2026: 314 ms from request to moving door. The bar is to scale and
-              plays 5 times slower. The door runs 3 times faster than the real one, which takes about 13 seconds.
+              Measured on one Siri close, December 17, 2026. The bar is to scale and plays 5 times slower. The door runs
+              3 times faster than the real one, which takes about 13 seconds.
             </figcaption>
           </figure>
         </div>

@@ -14,6 +14,9 @@ export const HOPS = [
   { id: 'motion', name: 'Door starts moving', ms: 165, label: '165 ms' },
 ]
 
+/** The whole press, as measured: from the request to the door starting to move. */
+export const TOTAL_MS = 314
+
 export const start = { state: 'OPEN', open: 1, last: 'up' }
 
 /** What one press of the opener's button does, whichever way it was asked. */
