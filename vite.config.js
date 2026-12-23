@@ -8,4 +8,7 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: '/',
   plugins: [react(), tailwindcss()],
+  // three.js is one lazy chunk, loaded after the page is up.
+  build: { chunkSizeWarningLimit: 1000 },
+  ssr: { noExternal: ['gsap', '@gsap/react'] },
 })
