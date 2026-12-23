@@ -64,7 +64,7 @@ p { text-wrap: pretty; }
 
 /* -- the scene behind the page -------------------------------------------- */
 
-.backdrop { position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 0; pointer-events: none; }
+.backdrop { background: #1f2a63; position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 0; pointer-events: none; }
 main { position: relative; z-index: 1; }
 .scene { position: relative; }
 .pin { position: relative; height: 100svh; min-height: 34rem; overflow: clip; }
@@ -77,33 +77,39 @@ main { position: relative; z-index: 1; }
 
 /* -- the flat door -------------------------------------------------------- */
 
-.doorfront {
+.pin {
   --door-w: min(80vw, (100svh - 21.5rem) * 2.29);
+  --door-h: calc(var(--door-w) / 2.29);
+  --door-top: 8rem;
+}
+.doorfront {
   position: absolute;
   left: 50%;
-  top: 8rem;
+  top: var(--door-top);
   width: var(--door-w);
-  height: calc(var(--door-w) / 2.29);
+  height: var(--door-h);
   translate: -50% 0;
   container-type: size;
 }
-.doorfront-panels { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(4, 1fr); }
+.doorfront-panels { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(4, 1fr); box-shadow: 0 4px 0 #ffd08a, 0 10px 28px #ffd08a99; }
 .doorfront-panels i {
   background: linear-gradient(#fff4d2, #f2e3bc 12%, #e6d6b0 88%, #b9a987);
   box-shadow: inset 0 -2px 0 #7a7061;
 }
-.dusk { position: absolute; inset: 0; background: linear-gradient(#25337d, #2f3f8f 30%, #7078c2 62%, #1f2a63 62%, #161e47); }
+.dusk {
+  --ground: calc(var(--door-top) + var(--door-h));
+  position: absolute; inset: 0;
+  background: linear-gradient(#25337d, #2f3f8f 40%, #7078c2) 0 0 / 100% var(--ground) no-repeat, linear-gradient(#4b4f80, #2a3370) 0 100% / 100% calc(100% - var(--ground)) no-repeat;
+}
 .dusk-wall {
-  --door-w: min(80vw, (100svh - 21.5rem) * 2.29);
   position: absolute;
   left: 50%;
   translate: -50% 0;
-  top: calc(8rem - var(--door-w) * 0.082);
-  width: calc(var(--door-w) * 1.11);
-  height: calc(var(--door-w) * 0.5187);
-  background: #38427a;
-  border-top: 0.5rem solid #222a52;
-  box-shadow: 0 6px 24px -2px #ffd08a;
+  top: calc(var(--door-top) - 3.25rem);
+  width: calc(var(--door-w) + 7rem);
+  height: calc(var(--door-h) + 3.25rem);
+  background: #333c70;
+  border-top: 0.5rem solid #161c38;
 }
 
 .lettering {
@@ -137,6 +143,8 @@ main { position: relative; z-index: 1; }
 /* Reduced motion: the door stands open, and the name is on the lit wall inside. */
 .calm.scene-ready .hero .doorfront { opacity: 1; }
 .calm.scene-ready .hero .doorfront-panels { opacity: 0; }
+.calm.scene-ready .hero .pin::after { content: ""; position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(transparent, #1f2a63 45%); }
+.calm .hero .driveway { z-index: 1; }
 
 .driveway {
   position: absolute;
@@ -156,7 +164,7 @@ main { position: relative; z-index: 1; }
   font-weight: 500;
   line-height: 1.36;
 }
-.driveway ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; }
+.driveway ul { display: flex; flex: none; gap: 0.25rem 1.75rem; }
 .driveway a {
   display: inline-flex; align-items: center; min-height: 2.75rem;
   font-size: 1.1875rem; font-weight: 700;
@@ -190,15 +198,15 @@ main { position: relative; z-index: 1; }
 
 /* Portrait: a taller, narrower door, and the copy stacks under it. */
 @media (max-aspect-ratio: 1/1) {
-  .doorfront, .dusk-wall { --door-w: min(88vw, 34rem); }
-  .doorfront { top: 6.6rem; height: min(var(--door-w) * 1.2, 100svh - 22.5rem); }
-  .dusk-wall { top: calc(6.6rem - 1.6rem); height: calc(min(var(--door-w) * 1.2, 100svh - 22.5rem) + 1.6rem); }
+  .pin { --door-w: min(88vw, 34rem); --door-h: min(var(--door-w) * 1.2, 100svh - 22.5rem); --door-top: 6.6rem; }
+  .dusk-wall { top: calc(var(--door-top) - 1.6rem); height: calc(var(--door-h) + 1.6rem); }
   .lettering-name { font-stretch: 75%; }
   .lettering-name span:nth-child(1) { font-size: min(26.5cqw, 56cqh); }
   .lettering-name span:nth-child(2) { font-size: min(26cqw, 56cqh); }
   .lettering-email { font-stretch: 100%; }
   .lettering-email span { font-size: 12.2cqw; }
   .driveway { width: 88vw; flex-direction: column; align-items: start; }
+  .driveway ul { flex-wrap: wrap; gap: 0.25rem clamp(1rem, 5vw, 1.75rem); }
 }
 
 /* -- garaged -------------------------------------------------------------- */
@@ -210,7 +218,9 @@ main { position: relative; z-index: 1; }
 .garage-stage > .pin { min-height: 38rem; }
 .gl:not(.calm) .garage-stage { height: 150svh; }
 .garage-window { position: absolute; left: 47%; width: 40%; top: 17%; height: 46%; }
-.garage-flat { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.garage-stage > .pin { background: #e4e6e1; }
+.scene-ready .garage-stage > .pin { background: none; }
+.garage-flat { position: absolute; left: 47%; width: 40%; top: 10%; height: 64%; object-fit: contain; }
 .scene-ready .garage-flat { visibility: hidden; }
 
 .phone-spot { position: absolute; left: max(var(--gutter), 50% - 40rem); top: calc(var(--nav-h) + 1rem); bottom: 11.5rem; display: flex; align-items: center; }
@@ -305,8 +315,9 @@ main { position: relative; z-index: 1; }
 .garaged-facts .lead { max-width: 46rem; margin-top: clamp(3.5rem, 9svh, 6rem); }
 
 @media (max-aspect-ratio: 1/1) {
-  .garage-stage { --em: min(0.875rem, (100svh - 21rem) / 27); }
-  .garage-window { left: 8%; width: 84%; top: 5rem; height: max(6rem, 100svh - 16rem - var(--em) * 25.6); }
+  .garage-stage { --em: 0.875rem; --phone-h: 25.6em; }
+  .garage-stage > .pin { min-height: 0; }
+  .garage-window, .garage-flat { left: 8%; width: 84%; top: 5rem; height: calc(100svh - 16.5rem - var(--phone-h) * 0.875); font-size: 1rem; }
   .phone-spot { left: 0; right: 0; top: auto; bottom: 10rem; justify-content: center; }
   .phone { font-size: var(--em); width: 24em; height: auto; padding: 0.5em; }
   .app { padding-bottom: 0.9em; }
@@ -433,4 +444,20 @@ main { position: relative; z-index: 1; }
   .drawer-pull { flex: none; width: 2.75rem; height: 1.125rem; }
   .tray-in { grid-template-columns: minmax(0, 1fr); padding: 1.25rem; }
   .about { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Short phones (most of them, with the browser's bars showing) */
+@media (max-aspect-ratio: 1/1) and (max-height: 760px) {
+  /* The door is right above the phone, so its live picture gives up its space. */
+  .garage-stage { --phone-h: 16em; }
+  .app-camera { display: none; }
+  .work-text h4 { font-size: 1.75rem; }
+  .work-text p { font-size: 1rem; line-height: 1.42; margin-top: 0.6rem; }
+  .work-graphic { min-height: 11rem; }
+  .work-pin { min-height: 0; gap: 0.875rem; padding-top: calc(var(--nav-h) + 0.5rem); }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 630px) {
+  .work { height: auto; padding-bottom: 3rem; }
+  .work-pin { position: static; height: auto; }
+  .work-graphic { height: 15rem; }
 }

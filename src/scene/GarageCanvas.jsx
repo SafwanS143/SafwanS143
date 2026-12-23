@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { DOOR } from '../door/pose'
 import { buildGarage, ROOM } from './model'
@@ -18,6 +18,8 @@ const ramp = (x, a, b) => {
   const t = clamp((x - a) / (b - a))
   return t * t * (3 - 2 * t)
 }
+/** Let the browser do anything it's waiting to do. */
+const breathe = () => window.scheduler?.yield?.() ?? new Promise((r) => setTimeout(r))
 const tanHalf = (deg) => Math.tan((deg * Math.PI) / 360)
 
 /** A box on the page, relative to the pinned screen it sits in. */
@@ -40,45 +42,62 @@ function outsideCamera(rect, W, size) {
 function Scene() {
   const { gl, scene, camera, size, invalidate } = useThree()
   const [layout, setLayout] = useState(null)
+  const built = useRef(null)
   const now = useRef({ view: undefined, p: 0, open: 0, speed: 0, flex: 0 })
 
-  // Measure the page's flat doors, and paint ours to match. Again on resize.
+  // Measure the page's flat doors and build ours to match. Again on resize.
+  // It's done in short steps, with the shaders compiled off the main thread, so
+  // the page stays responsive while it happens.
   useEffect(() => {
     let live = true
-    const measure = async () => {
+    const build = async () => {
       await document.fonts.ready
+      await breathe()
       if (!live) return
       const hero = document.querySelector('[data-door="hero"]')
-      const contact = document.querySelector('[data-door="contact"]')
-      const window_ = document.querySelector('[data-garage-window]')
+      const contact = document.querySelector('[data-door="contact"]') ?? hero
+      const window_ = document.querySelector('[data-garage-window]') ?? hero
       const railEl = document.querySelector('[data-rail]')
       const rect = rectIn(hero)
       const W = H * (rect.w / rect.h)
-      const garage = window_ ? rectIn(window_) : rect
+      const garage = rectIn(window_)
       // As wide as it can be without the door's height leaving its window
       garage.wide = Math.min(garage.w, garage.h * (W / H) * (size.width > size.height ? 1.1 : 0.88))
+      const rail = railEl ? railEl.getBoundingClientRect().left + RAIL_PX / 2 : RAIL_PX
       const px = Math.min(2048, Math.round(rect.w * Math.min(devicePixelRatio, 2) * 1.25))
-      setLayout((old) => {
-        old?.maps.forEach((m) => m.dispose())
-        return {
-          hero: rect,
-          contact: contact ? rectIn(contact) : rect,
-          garage,
-          rail: railEl ? railEl.getBoundingClientRect().left + RAIL_PX / 2 : RAIL_PX,
-          W,
-          maps: [paintDoor(hero, px), paintDoor(contact ?? hero, px)],
-        }
-      })
+      const maps = []
+      for (const door of [hero, contact]) {
+        maps.push(paintDoor(door, px))
+        await breathe()
+      }
+      const old = built.current
+      const model = old && Math.abs(old.model.W - W) < 0.001 ? old.model : buildGarage(W, maps[0])
+      await breathe()
+      if (model !== old?.model) await gl.compileAsync(model.root, camera, scene)
+      gl.initTexture(maps[0])
+      await breathe()
+      const next = { model, hero: rect, contact: rectIn(contact), garage, rail, W, maps }
+      if (!live) {
+        maps.forEach((m) => m.dispose())
+        if (model !== old?.model) model.dispose()
+        return
+      }
+      built.current = next
+      setLayout(next)
+      old?.maps.forEach((m) => m.dispose())
+      if (old && old.model !== model) old.model.dispose()
     }
-    measure()
+    build()
     return () => {
       live = false
     }
-  }, [size.width, size.height])
+  }, [size.width, size.height, gl, camera, scene])
 
-  const W = layout?.W
-  const garage = useMemo(() => (W ? buildGarage(W, null) : null), [W])
-  useEffect(() => () => garage?.dispose(), [garage])
+  const garage = layout?.model
+  useEffect(() => () => {
+    built.current?.maps.forEach((m) => m.dispose())
+    built.current?.model.dispose()
+  }, [])
 
   useEffect(() => {
     stage.invalidate = invalidate
@@ -91,6 +110,10 @@ function Scene() {
   useFrame((_, dt) => {
     if (!garage || !layout) return
     const n = now.current
+    if (stage.ready && !stage.view) {
+      n.view = undefined // out of sight: don't draw, and start fresh next time
+      return
+    }
     const view = stage.view ?? 'hero'
     const still = calm()
     const goal = view === 'garage' ? 0 : still ? (view === 'hero' ? 0 : 1) : stage[view]
@@ -135,6 +158,8 @@ function Scene() {
     camera.far = 120
     shared.uWash.value = 0
     garage.mist.visible = view !== 'garage'
+    // Standing open for reduced motion, the name reads against a bare wall.
+    garage.props.visible = !(still && view === 'hero')
 
     if (view === 'garage') {
       // Up by the opener, where the real camera is
@@ -144,6 +169,7 @@ function Scene() {
       const wide = r.wide
       const d = Math.hypot(from.y - at.y, from.z)
       camera.fov = clamp((Math.atan((layout.W * size.height) / (2 * d * wide)) * 360) / Math.PI, 26, 84)
+      n.wide = (layout.W * size.height) / (2 * d * tanHalf(camera.fov))
       camera.position.set(from.x, from.y, from.z)
       camera.lookAt(at.x, at.y, at.z)
       camera.setViewOffset(size.width, size.height, size.width / 2 - (r.x + r.w / 2), size.height / 2 - (r.y + r.h / 2), size.width, size.height)
@@ -181,7 +207,10 @@ function Scene() {
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     gl.render(scene, camera)
-    if (view === 'garage') stage.onFrame?.(gl.domElement, { ...layout.garage, mid: layout.garage.x + layout.garage.w / 2, w: layout.garage.wide }, size)
+    if (view === 'garage') {
+      const r = layout.garage
+      stage.onFrame?.(gl.domElement, { x: r.x + r.w / 2, y: r.y + r.h / 2, w: n.wide, h: (n.wide * H) / layout.W }, size)
+    }
 
     if (!stage.ready) {
       stage.ready = true

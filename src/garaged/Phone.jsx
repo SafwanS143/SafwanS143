@@ -15,6 +15,7 @@ export default function Phone({ door, sending, note, onPress, feed, auto }) {
   const [asking, setAsking] = useState(false)
   const [recent, setRecent] = useState([])
   const was = useRef(null)
+  const button = useRef(null)
 
   useEffect(() => {
     if (was.current === door.state) return
@@ -23,6 +24,11 @@ export default function Phone({ door, sending, note, onPress, feed, auto }) {
     if (RESTING[door.state]) setRecent((r) => [{ ...RESTING[door.state], at: clock(), key: Date.now() }, ...r].slice(0, 2))
   }, [door.state])
 
+  const answer = (yes) => {
+    setAsking(false)
+    button.current.focus({ preventScroll: true })
+    if (yes) onPress()
+  }
   const tap = () => (door.state === 'PARTIAL' ? setAsking(true) : onPress())
 
   return (
@@ -50,7 +56,7 @@ export default function Phone({ door, sending, note, onPress, feed, auto }) {
         </div>
 
         <div className="app-actions">
-          <button type="button" className={`app-btn app-${v.kind}${auto ? ' app-auto' : ''}`} aria-disabled={sending} onClick={() => !sending && tap()}>
+          <button ref={button} type="button" className={`app-btn app-${v.kind}${auto ? ' app-auto' : ''}`} aria-disabled={sending} onClick={() => !sending && tap()}>
             <Icon name={v.act} size={22} width={2.4} />
             {sending ? 'Sending…' : v.button}
           </button>
@@ -79,12 +85,12 @@ export default function Phone({ door, sending, note, onPress, feed, auto }) {
         </div>
 
         {asking && (
-          <div className="app-scrim">
+          <div className="app-scrim" onKeyDown={(e) => e.key === 'Escape' && answer(false)}>
             <div className="app-sheet" role="group" aria-label="Press the garage button?">
               <p className="app-sheet-h">Press the garage button?</p>
               <p>The door is stopped part-way. One press starts it moving, and it may go up or down. Make sure nothing is under it.</p>
-              <button type="button" className="app-btn app-solid" autoFocus onClick={() => { setAsking(false); onPress() }}>Press the button</button>
-              <button type="button" className="app-btn app-secondary" onClick={() => setAsking(false)}>Cancel</button>
+              <button type="button" className="app-btn app-solid" autoFocus onClick={() => answer(true)}>Press the button</button>
+              <button type="button" className="app-btn app-secondary" onClick={() => answer(false)}>Cancel</button>
             </div>
           </div>
         )}

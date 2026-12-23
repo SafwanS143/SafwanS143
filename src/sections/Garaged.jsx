@@ -27,15 +27,18 @@ export default function Garaged() {
 
   // The phone's live video is the scene behind it, cropped.
   useEffect(() => {
-    stage.onFrame = (canvas, r, size) => {
-      const ctx = feed.current?.getContext('2d')
-      if (!ctx) return
+    // `door` is where the opening is in the picture: its middle and size.
+    stage.onFrame = (canvas, door, size) => {
+      const el = feed.current
+      if (!el?.clientWidth) return
+      const shape = el.clientHeight / el.clientWidth
+      if (Math.abs(el.height / el.width - shape) > 0.01) el.height = Math.round(el.width * shape)
+      const w = Math.min(size.width, Math.max(door.w * 1.3, (door.h * 1.3) / shape))
+      const h = w * shape
+      const x = Math.max(0, Math.min(size.width - w, door.x - w / 2))
+      const y = Math.max(0, door.y - h / 2)
       const k = canvas.width / size.width
-      const w = r.w * 1.24
-      const h = w * 0.75
-      const x = Math.max(0, Math.min(size.width - w, r.mid - w / 2))
-      const y = Math.max(0, r.y + r.h / 2 - h * 0.54)
-      ctx.drawImage(canvas, x * k, y * k, w * k, h * k, 0, 0, 480, 360)
+      el.getContext('2d').drawImage(canvas, x * k, y * k, w * k, h * k, 0, 0, el.width, el.height)
     }
     const draw = (d) => {
       if (document.documentElement.classList.contains('scene-ready')) return

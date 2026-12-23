@@ -207,6 +207,8 @@ export const concrete = () =>
       float outside = step(0.02, vP.z);
       base *= 1.0 - 0.45 * outside * (1.0 - smoothstep(0.0, wide, min(j.x, j.y))) * fade;
 
+      // An older, darker slab outside, so the words on it stay readable
+      base *= mix(1.0, 0.60, smoothstep(0.0, 1.2, vP.z));
       vec3 c = base * light(vP, N);
 
       if (vP.z > 0.0) {

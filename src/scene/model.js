@@ -75,14 +75,16 @@ function room(W) {
   const hw = W / 2
 
   // Inside: ceiling, side walls, back wall, the wall around the door
-  p.box(roomW, 0.1, D, 0, C + 0.05, -D / 2, DRYWALL)
-  p.box(0.1, C, D, -roomW / 2 - 0.05, C / 2, -D / 2, DRYWALL)
-  p.box(0.1, C, D, roomW / 2 + 0.05, C / 2, -D / 2, DRYWALL)
+  // (starting a little behind the wall, so none of it shows from outside)
+  const back = -D / 2 - 0.03
+  p.box(roomW, 0.1, D - 0.06, 0, C + 0.05, back, DRYWALL)
+  p.box(0.1, C, D - 0.06, -roomW / 2 - 0.05, C / 2, back, DRYWALL)
+  p.box(0.1, C, D - 0.06, roomW / 2 + 0.05, C / 2, back, DRYWALL)
   p.box(roomW, C, 0.1, 0, C / 2, -D - 0.05, DRYWALL)
   const side = (roomW - W) / 2
   for (const s of [-1, 1]) {
     p.box(side, C, 0.04, s * (hw + side / 2), C / 2, -0.08, DRYWALL)
-    p.box(0.09, 0.14, D, s * (roomW / 2 - 0.01), 0.07, -D / 2, PALE)
+    p.box(0.09, 0.14, D - 0.06, s * (roomW / 2 - 0.01), 0.07, back, PALE)
   }
   p.box(W, C - H, 0.04, 0, H + (C - H) / 2, -0.08, DRYWALL)
 
@@ -118,6 +120,18 @@ function room(W) {
   p.box(0.30, 0.05, 0.40, 0, railY - 0.14, openerZ - 0.2, [2, 1.96, 1.9])
   for (const s of [-1, 1]) p.box(0.02, 0.2, 0.02, s * 0.14, C - 0.08, openerZ - 0.2, STEEL)
 
+  // Safety sensors by the floor, one each side
+  for (const s of [-1, 1]) {
+    p.box(0.05, 0.09, 0.05, s * (hw + 0.03), 0.15, -0.16, DARK)
+    p.box(0.012, 0.012, 0.012, s * (hw + 0.03), 0.17, -0.19, s < 0 ? [1.3, 1.9, 1.4] : [2, 1.6, 1.15])
+  }
+  return p.mesh()
+}
+
+function things(W) {
+  const roomW = W + 1.5
+  const { depth: D } = ROOM
+  const p = pile()
   // The back wall: a bench, and the parts cabinet that comes back later
   const bench = Math.min(2.4, roomW * 0.42)
   const bx = -roomW / 2 + bench / 2 + 0.25
@@ -154,12 +168,11 @@ function room(W) {
     p.box(0.5, 0.36, 0.42, cx - 0.55 + i * 0.55, 0.18, -D + 0.3, hex(c))
     if (i < 2) p.box(0.5, 0.36, 0.42, cx - 0.55 + i * 0.55, 0.55, -D + 0.3, hex(['#8a93c4', '#dfe2de'][i]))
   }
-  // Safety sensors by the floor, one each side
-  for (const s of [-1, 1]) {
-    p.box(0.05, 0.09, 0.05, s * (hw + 0.03), 0.15, -0.16, DARK)
-    p.box(0.012, 0.012, 0.012, s * (hw + 0.03), 0.17, -0.19, s < 0 ? [1.3, 1.9, 1.4] : [2, 1.6, 1.15])
-  }
+  return p.mesh()
+}
 
+function street() {
+  const p = pile()
   // Across the street, for the view out from inside
   p.box(7, 3.0, 5, -7.5, 1.5, 27, hex('#39437a'))
   p.box(8.5, 4.4, 5, 5.5, 2.2, 29, hex('#333d72'))
@@ -197,7 +210,8 @@ export function buildGarage(W, map) {
   dome.renderOrder = -1
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 60).rotateX(-Math.PI / 2).translate(0, 0, 30), concrete())
   const slab = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.5, D).rotateX(-Math.PI / 2).translate(0, 0, -D / 2), ground.material)
-  root.add(dome, ground, slab, room(W))
+  const props = things(W)
+  root.add(dome, ground, slab, room(W), props, street())
 
   // The rail is 1 m wide here and scaled to match the page's rail on screen.
   const railLength = -openerZ - 0.1
@@ -257,10 +271,10 @@ export function buildGarage(W, map) {
     const ay = top.y - 0.06
     const reach = Math.max(ty - ay, 0.05)
     const dz = -Math.sqrt(Math.max(0.52 ** 2 - reach ** 2, 0))
-    trolley.position.z = top.z + dz
-    arm.position.set(0, ay, top.z - 0.05)
-    arm.rotation.x = Math.atan2(dz, reach)
-    arm.scale.y = Math.hypot(dz, reach)
+    trolley.position.z = top.z + dz - 0.13
+    arm.position.set(0, ay, top.z - 0.06)
+    arm.rotation.x = Math.atan2(dz - 0.07, reach)
+    arm.scale.y = Math.hypot(dz - 0.07, reach)
   }
 
   function dispose() {
@@ -270,5 +284,5 @@ export function buildGarage(W, map) {
     })
   }
 
-  return { root, railMesh, mist, setDoor, dispose, W }
+  return { root, railMesh, mist, props, setDoor, dispose, W }
 }
