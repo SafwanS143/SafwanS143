@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Phone from '../garaged/Phone'
 import { drawFlatDoor } from '../garaged/flatDoor'
-import { HOPS, TOTAL_MS } from '../garaged/machine'
+import { HOPS, start, TOTAL_MS } from '../garaged/machine'
 import { useDoor } from '../garaged/useDoor'
 import { stage } from '../scene/stage'
 import { useScene } from '../scene/useScene'
@@ -20,6 +20,7 @@ export default function Garaged() {
   const pin = useRef(null)
   const feed = useRef(null)
   const flat = useRef(null)
+  const phone = useRef(null) // moves the phone's own drawing of the door
   const touched = useRef(false)
   const [auto, setAuto] = useState(false)
   const { door, sending, note, send, signal, moved } = useDoor()
@@ -41,12 +42,13 @@ export default function Garaged() {
       el.getContext('2d').drawImage(canvas, x * k, y * k, w * k, h * k, 0, 0, el.width, el.height)
     }
     const draw = (d) => {
+      phone.current?.(d)
       if (document.documentElement.classList.contains('scene-ready')) return
       if (feed.current) drawFlatDoor(feed.current, d.open)
       if (flat.current) drawFlatDoor(flat.current, d.open)
     }
     moved.current = draw
-    draw({ open: 1 })
+    draw(start)
     return () => {
       stage.onFrame = null
       moved.current = null
@@ -101,7 +103,7 @@ export default function Garaged() {
           <canvas ref={flat} className="garage-flat" width="960" height="720" aria-hidden="true" />
           <div className="garage-window" data-garage-window="" aria-hidden="true" />
           <div onPointerDown={() => { touched.current = true }} className="phone-spot">
-            <Phone door={door} sending={sending} note={note} onPress={press} feed={feed} auto={auto} />
+            <Phone door={door} sending={sending} note={note} onPress={press} feed={feed} auto={auto} follow={phone} />
           </div>
           <figure className="signal">
             <p className="signal-total"><strong><span data-total="">{TOTAL_MS}</span> ms</strong> from request to door moving</p>

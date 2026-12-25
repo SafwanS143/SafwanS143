@@ -65,17 +65,17 @@ export function view(door) {
   const left = (share) => `About ${Math.max(1, Math.round(share * TRAVEL_S))} s to go`
   switch (door.state) {
     case 'CLOSED':
-      return { label: 'Closed', tone: 'teal', icon: 'closed', meta: 'Just now', button: 'Open', kind: 'primary', act: 'up' }
+      return { label: 'Closed', tone: 'white', meta: 'Just now', button: 'Open', kind: 'primary', act: 'up' }
     case 'OPEN':
-      return { label: 'Open', tone: 'amber', icon: 'open', meta: 'Just now', button: 'Close', kind: 'primary', act: 'down' }
+      return { label: 'Open', tone: 'amber', meta: 'Just now', button: 'Close', kind: 'primary', act: 'down' }
     case 'OPENING':
-      return { label: 'Opening', tone: 'blue', icon: 'up', meta: left(1 - door.open), button: 'Stop', kind: 'neutral', act: 'stop',
-        help: 'Stops the door where it is.', progress: door.open }
+      return { label: 'Opening', tone: 'blue', moving: true, meta: left(1 - door.open), button: 'Stop', kind: 'neutral', act: 'stop',
+        help: 'Stops the door where it is.' }
     case 'CLOSING':
-      return { label: 'Closing', tone: 'blue', icon: 'down', meta: left(door.open), button: 'Reverse', kind: 'neutral', act: 'up',
-        help: 'Sends the door back up. It can’t stop mid-close.', progress: 1 - door.open }
+      return { label: 'Closing', tone: 'blue', moving: true, meta: left(door.open), button: 'Reverse', kind: 'neutral', act: 'up',
+        help: 'Sends the door back up. It can’t stop mid-close.' }
     default:
-      return { label: 'Part-way open', tone: 'amber', icon: 'partial', meta: 'Just now', button: 'Press the button', kind: 'caution', act: 'power',
+      return { label: 'Part-way open', tone: 'amber', meta: 'Just now', button: 'Press the button', kind: 'caution', act: 'power',
         help: 'Check the camera first. The door may go up or down.' }
   }
 }
