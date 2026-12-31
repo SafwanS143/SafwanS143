@@ -39,6 +39,15 @@ export function press(door) {
   }
 }
 
+/**
+ * A press reaching the door, which was in state `asked` when the button was tapped.
+ * Stop and Reverse are for a moving door: if it got to the end first, garaged does nothing.
+ */
+export function arrive(door, asked) {
+  const moving = asked === 'OPENING' || asked === 'CLOSING'
+  return moving && (door.state === 'OPEN' || door.state === 'CLOSED') ? door : press(door)
+}
+
 /** Move the door on by `seconds` of its own time. */
 export function advance(door, seconds) {
   if (door.state === 'OPENING') {

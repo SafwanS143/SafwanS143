@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { redraw, stage } from '../scene/stage'
-import { advance, HOPS, press, SPEED, start, step, TOTAL_MS } from './machine'
+import { advance, arrive, HOPS, SPEED, start, step, TOTAL_MS } from './machine'
 
 /** The signal is drawn this much slower than it really was, so you can see it. */
 export const SLOWER = 5
@@ -29,7 +29,7 @@ export function useDoor() {
   const live = useRef(start)
   const frame = useRef(0)
   const signal = useRef(null) // the element the pulse runs along
-  const flight = useRef(null) // the last press on its way: { at, landed }
+  const flight = useRef(null) // the last press on its way: { at, landed, asked }
   const moved = useRef(null) // called each frame with how open the door is
 
   const show = useCallback((next) => {
@@ -58,7 +58,7 @@ export function useDoor() {
         reach(signal.current, ms)
         if (!flight.current.landed && ms >= (rest ? TOTAL : TO_RELAY)) {
           flight.current.landed = true
-          next = press(next)
+          next = arrive(next, flight.current.asked)
           setSending(false)
           setNote('Reached the garage in 0.15 s')
         }
@@ -81,7 +81,7 @@ export function useDoor() {
       return
     }
     if (flight.current && !flight.current.landed) return
-    flight.current = { at: performance.now(), landed: false }
+    flight.current = { at: performance.now(), landed: false, asked: live.current.state }
     setSending(true)
     setNote('')
     loop()

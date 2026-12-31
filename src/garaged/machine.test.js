@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, HOPS, press, start, step, TRAVEL_S, view } from './machine.js'
+import { advance, arrive, HOPS, press, start, step, TRAVEL_S, view } from './machine.js'
 
 const run = (door, s) => {
   for (let t = 0; t < s; t += 0.05) door = advance(door, 0.05)
@@ -30,6 +30,18 @@ test('a press while closing sends it back up, never stops it', () => {
   d = press(d)
   assert.equal(d.state, 'OPENING')
   assert.equal(run(d, TRAVEL_S).state, 'OPEN')
+})
+
+test('Stop or Reverse that arrives after the door got there does nothing', () => {
+  assert.deepEqual(arrive({ state: 'OPEN', open: 1, last: 'up' }, 'OPENING'), { state: 'OPEN', open: 1, last: 'up' })
+  assert.deepEqual(arrive({ state: 'CLOSED', open: 0, last: 'down' }, 'CLOSING'), { state: 'CLOSED', open: 0, last: 'down' })
+})
+
+test('any other press does what the button said', () => {
+  for (const state of ['OPEN', 'CLOSED', 'OPENING', 'CLOSING', 'PARTIAL']) {
+    const door = { state, open: 0.5, last: 'up' }
+    assert.deepEqual(arrive(door, state), press(door), state)
+  }
 })
 
 test('the button says what the app says', () => {
